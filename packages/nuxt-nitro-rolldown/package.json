@@ -1,0 +1,40 @@
+{
+  "name": "@lunarswe/nuxt-nitro-rolldown",
+  "version": "0.1.0",
+  "description": "Internal to Lunar and unsupported: a Nuxt module that bundles Nitro v2 production builds with Rolldown instead of Rollup.",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lunarswe/packages.git",
+    "directory": "packages/nuxt-nitro-rolldown"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/module.d.ts",
+      "import": "./dist/module.mjs"
+    }
+  },
+  "main": "./dist/module.mjs",
+  "types": "./dist/module.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "rm -rf dist && bun build src/module.ts --outfile dist/module.mjs --target node --format esm --packages external && tsc -p tsconfig.build.json",
+    "test": "bun test --timeout 300000"
+  },
+  "dependencies": {
+    "@nuxt/kit": "^4.0.0",
+    "rolldown": "~1.2.14"
+  },
+  "peerDependencies": {
+    "nitropack": ">=2.13.5 <2.15"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.3.0",
+    "nitropack": "2.13.5",
+    "nuxt": "4.6.3",
+    "typescript": "^5.9.0"
+  }
+}

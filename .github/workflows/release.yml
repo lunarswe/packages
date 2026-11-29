@@ -1,0 +1,61 @@
+name: Release
+
+on:
+  push:
+    tags: ["*@*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Check the tag against the package and main
+        id: tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          name="${TAG%@*}"
+          version="${TAG##*@}"
+          dir="packages/$name"
+          if [ ! -f "$dir/package.json" ]; then
+            echo "::error::No package at $dir for tag $TAG"
+            exit 1
+          fi
+          pkg_name="$(jq -r .name "$dir/package.json")"
+          pkg_version="$(jq -r .version "$dir/package.json")"
+          if [ "$pkg_name" != "@lunarswe/$name" ] || [ "$pkg_version" != "$version" ]; then
+            echo "::error::Tag $TAG does not match $pkg_name@$pkg_version in $dir/package.json"
+            exit 1
+          fi
+          commit="$(git rev-parse "$GITHUB_REF^{commit}")"
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor "$commit" origin/main; then
+            echo "::error::Tagged commit $commit is not on main"
+            exit 1
+          fi
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: bun install --frozen-lockfile
+      - run: bun fmt --check
+      - run: bun check
+      - run: bun run build
+      - run: bun run test
+      - name: Publish
+        working-directory: ${{ steps.tag.outputs.dir }}
+        env:
+          NPM_CONFIG_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: bun publish --access public
